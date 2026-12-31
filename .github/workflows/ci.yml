@@ -15,21 +15,22 @@ concurrency:
 
 jobs:
   lint:
-    name: Lint, format & type-check
+    name: Lint, types and package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-      - name: Install
-        run: pip install -e ".[lint,typing]"
-      - name: Ruff check
-        run: ruff check .
-      - name: Ruff format
-        run: ruff format --check .
-      - name: mypy
-        run: mypy langchain_tenki
+      - run: python -m pip install --upgrade "pip>=25.1"
+      - run: pip install -e . --group dev build==1.6.1 twine==7.0.0
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy langchain_luxor tests
+      - run: python -m build
+      - run: twine check --strict dist/*
 
   unit-tests:
     name: Unit tests (py${{ matrix.python-version }})
@@ -37,36 +38,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install
-        run: pip install -e ".[test]"
-      - name: Run unit tests
-        run: pytest tests/unit_tests -q
+      - run: python -m pip install --upgrade "pip>=25.1"
+      - run: pip install -e . --group dev
+      - run: pytest tests/unit_tests
 
   integration-tests:
-    name: Integration tests (gated)
+    name: Integration tests
+    # Pull requests from forks get no secrets. Without the key the tests skip.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # Secrets are unavailable on fork PRs, so only attempt this on first-party
-    # pushes and manual runs. The step itself no-ops if the key is absent.
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    env:
-      TENKI_API_KEY: ${{ secrets.TENKI_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.11"
-      - name: Install
-        run: pip install -e ".[test]"
-      - name: Run integration tests
-        run: |
-          if [ -z "$TENKI_API_KEY" ]; then
-            echo "TENKI_API_KEY secret not configured; skipping integration tests."
-            exit 0
-          fi
-          pytest tests/integration_tests -q
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade "pip>=25.1"
+      - run: pip install -e . --group dev
+      - run: pytest tests/integration_tests -rsx
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
