@@ -1,11 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "8f80fcbd4be8367b9fab7bef312418fbf91936c6",
   "packages": {
     ".": {
       "release-type": "python",
-      "package-name": "langchain-tenki",
-      "extra-files": ["langchain_tenki/_version.py"],
-      "changelog-path": "CHANGELOG.md"
+      "package-name": "langchain-luxor",
+      "include-component-in-tag": false,
+      "initial-version": "0.1.0",
+      "bump-minor-pre-major": true,
+      "extra-files": ["langchain_luxor/_version.py"]
     }
   }
 }
