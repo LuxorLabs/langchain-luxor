@@ -28,7 +28,8 @@ from luxor_ai import Sandbox
 
 from langchain_luxor import LuxorSandbox
 
-with Sandbox.create() as sandbox:
+with Sandbox.create(wait=False) as sandbox:
+    sandbox.wait_ready()
     agent = create_deep_agent(
         model="anthropic:claude-sonnet-5-6",
         backend=LuxorSandbox(sandbox=sandbox),
@@ -46,7 +47,8 @@ from luxor_ai import Sandbox
 
 from langchain_luxor import LuxorSandbox
 
-with Sandbox.create() as sandbox:
+with Sandbox.create(wait=False) as sandbox:
+    sandbox.wait_ready()
     backend = LuxorSandbox(sandbox=sandbox)
     backend.upload_files([("/tmp/hello.py", b"print('hello')")])
     result = backend.execute("python3 /tmp/hello.py")
@@ -60,7 +62,7 @@ with Sandbox.create() as sandbox:
 
 ## Clean up
 
-The `with` block terminates the sandbox when it exits. If you create a sandbox without `with`, call `sandbox.terminate()`. `LuxorSandbox` never terminates it for you.
+The `with` block terminates the sandbox when it exits. Waiting inside the block, not in `create()`, also covers a sandbox that fails to start. If you create a sandbox without `with`, call `sandbox.terminate()`. `LuxorSandbox` never terminates it for you.
 
 A sandbox you leave running reaches its time limit, 30 minutes by default, and is then paused, not deleted.
 
@@ -78,7 +80,8 @@ Set everything else when you create the sandbox. For example, this one lives for
 ```python
 from luxor_ai import Sandbox
 
-with Sandbox.create(max_duration=7200, disk_size_gb=20, allow_inbound=False) as sandbox:
+with Sandbox.create(wait=False, max_duration=7200, disk_size_gb=20, allow_inbound=False) as sandbox:
+    sandbox.wait_ready()
     print(sandbox.id)
 ```
 

@@ -27,6 +27,11 @@ _outdated = pytest.mark.xfail(
 )
 
 
+def _create(max_duration: int) -> Sandbox:
+    # Callers wait inside their `with` block, so a failed start is cleaned up too.
+    return Sandbox.create(wait=False, name="langchain-luxor-tests", allow_inbound=False, max_duration=max_duration)
+
+
 # The standard suite defines class-scoped fixtures as instance methods.
 @pytest.mark.filterwarnings("ignore::pytest.PytestRemovedIn10Warning")
 class TestLuxorSandbox(SandboxIntegrationTests):
@@ -43,7 +48,8 @@ class TestLuxorSandbox(SandboxIntegrationTests):
 
     @pytest.fixture(scope="class")
     def sandbox(self) -> Iterator[SandboxBackendProtocol]:
-        with Sandbox.create(name="langchain-luxor-tests", allow_inbound=False, max_duration=30 * 60) as sandbox:
+        with _create(max_duration=30 * 60) as sandbox:
+            sandbox.wait_ready()
             yield LuxorSandbox(sandbox=sandbox)
 
     def test_glob_returns_absolute_file_paths(
@@ -119,11 +125,9 @@ class TestLuxorSandbox(SandboxIntegrationTests):
 
 
 def test_terminated_sandbox() -> None:
-    sandbox = Sandbox.create(name="langchain-luxor-tests", allow_inbound=False, max_duration=5 * 60)
-    backend = LuxorSandbox(sandbox=sandbox)
-    try:
+    with _create(max_duration=5 * 60) as sandbox:
+        sandbox.wait_ready()
+        backend = LuxorSandbox(sandbox=sandbox)
         assert backend.execute("true").exit_code == 0
-    finally:
-        sandbox.terminate()
     with pytest.raises((SandboxError, RuntimeError)):
         backend.execute("true")
